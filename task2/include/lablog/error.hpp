@@ -6,13 +6,13 @@
 
 namespace lablog {
 
-// Base class for every error thrown by the library (C8).
+// Базовый класс всех исключений библиотеки (C8).
 class error : public std::runtime_error {
  public:
   explicit error(const std::string& what_arg);
 };
 
-// Disk/file/OS level failure; code() carries the POSIX errno value.
+// Ошибка диска/файла/ОС; code() хранит значение POSIX errno.
 class io_error : public error {
  public:
   io_error(const std::string& what_arg, int errno_code);
@@ -23,8 +23,8 @@ class io_error : public error {
   int errno_code_;
 };
 
-// On-disk data is damaged; offset() points to the first suspicious byte
-// (0 for file-level header problems).
+// Данные на диске повреждены; offset() указывает на первый подозрительный байт
+// (0 для проблем заголовка файла).
 class corrupt_error : public error {
  public:
   corrupt_error(const std::string& what_arg, std::uint64_t offset);
@@ -35,7 +35,7 @@ class corrupt_error : public error {
   std::uint64_t offset_;
 };
 
-// Header carries a version this build does not understand.
+// Заголовок содержит версию, которую эта сборка не понимает.
 class unknown_version : public corrupt_error {
  public:
   unknown_version(std::uint32_t version, std::uint64_t offset);

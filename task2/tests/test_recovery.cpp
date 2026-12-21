@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// Writes `count` records with labels 1..count and values "v1".."vN"
-// (value length 2 for single-digit N, record size 24 bytes each).
+// Записывает `count` записей с метками 1..count и значениями "v1".."vN"
+// (длина значения 2 для однозначного N, размер каждой записи 24 байта).
 void write_baseline(const fs::path& dir, int count) {
   logger log(dir, testutil::default_config());
   for (int i = 1; i <= count; ++i) {
@@ -77,12 +77,12 @@ TEST_CASE("torn tail one byte") {
 
 TEST_CASE("torn tail half of last record") {
   testutil::temp_dir dir("torn_half_record");
-  write_baseline(dir.path(), 3);  // each record is 24 bytes
+  write_baseline(dir.path(), 3);  // каждая запись — 24 байта
   const fs::path journal_path = dir.path() / "journal.bin";
   const std::size_t size = static_cast<std::size_t>(fs::file_size(journal_path));
   REQUIRE(size == 16 + 3 * 24);
 
-  fs::resize_file(journal_path, size - 12);  // half of the last record
+  fs::resize_file(journal_path, size - 12);  // половина последней записи
 
   logger log(dir.path(), testutil::default_config());
   check_labels(log, {1, 2});
@@ -96,7 +96,7 @@ TEST_CASE("torn tail whole last record plus one byte") {
   const std::size_t size = static_cast<std::size_t>(fs::file_size(journal_path));
   REQUIRE(size == 16 + 3 * 24);
 
-  fs::resize_file(journal_path, size - (24 + 1));  // last record + 1 byte of previous
+  fs::resize_file(journal_path, size - (24 + 1));  // последняя запись + 1 байт предыдущей
 
   logger log(dir.path(), testutil::default_config());
   check_labels(log, {1});
@@ -105,19 +105,19 @@ TEST_CASE("torn tail whole last record plus one byte") {
 
 TEST_CASE("corrupt payload drops damaged record and all after") {
   testutil::temp_dir dir("corrupt_payload");
-  write_baseline(dir.path(), 3);  // records at offsets 16, 40, 64 (24 bytes each)
+  write_baseline(dir.path(), 3);  // записи со смещений 16, 40, 64 (по 24 байта)
   const fs::path journal_path = dir.path() / "journal.bin";
   auto bytes = testutil::read_bytes(journal_path);
   REQUIRE(bytes.size() == 16 + 3 * 24);
 
-  // Second record: header 4 bytes (offset 40..43), payload starts at 44.
-  // Payload: opcode (44), label (45..52), value length (53..56), value "v2" (57..58).
+  // Вторая запись: заголовок 4 байта (смещения 40..43), payload начинается с 44.
+  // Payload: опкод (44), метка (45..52), длина значения (53..56), значение "v2" (57..58).
   bytes[57] ^= 0xFF;
   testutil::write_bytes(journal_path, bytes);
 
   logger log(dir.path(), testutil::default_config());
   check_labels(log, {1});
-  CHECK(log.journal_size() == 16 + 24);  // truncated to the valid prefix
+  CHECK(log.journal_size() == 16 + 24);  // обрезано до валидного префикса
   CHECK(log.read(2) == std::nullopt);
   CHECK(log.read(3) == std::nullopt);
   REQUIRE(log.read(1).has_value());
@@ -143,7 +143,7 @@ TEST_CASE("random garbage 100 seeds never crashes") {
       testutil::write_bytes(dir / "journal.bin", data);
       try {
         logger log(dir, testutil::default_config());
-        // If the random data happened to be accepted, the logger must behave.
+        // Если случайные данные всё же приняты, регистратор должен работать корректно.
         (void)log.read(1);
         (void)testutil::collect(log);
         log.record(1, "ok");
@@ -154,7 +154,7 @@ TEST_CASE("random garbage 100 seeds never crashes") {
         }
         CHECK(log.journal_size() >= 16);
       } catch (const corrupt_error&) {
-        // Allowed outcome for garbage input.
+        // Допустимый исход для мусорных данных.
       } catch (const std::exception& e) {
         CHECK_MESSAGE(false, "unexpected exception: " << e.what());
       }
@@ -182,7 +182,7 @@ TEST_CASE("summary of 100 labels truncates journal") {
     CHECK(summary[2] == 'B');
     CHECK(summary[3] == 'L');
     CHECK(summary[4] == 1);
-    // Journal is just the header now.
+    // Теперь журнал — это только заголовок.
     CHECK(testutil::read_bytes(dir.path() / "journal.bin").size() == 16);
   }
 
@@ -213,8 +213,8 @@ TEST_CASE("summary layering with journal") {
     }
     log.summary();
     CHECK(log.journal_size() == 16);
-    CHECK(log.record(1, "new1").has_value());  // overwrite record that lives in summary
-    CHECK(log.erase(2).has_value());           // tombstone for summary-only label
+    CHECK(log.record(1, "new1").has_value());  // перезапись записи, которая находится в сводке
+    CHECK(log.erase(2).has_value());           // tombstone для метки, которая есть только в сводке
     CHECK(log.record(11, "new11") == std::nullopt);
   }
 
@@ -233,7 +233,7 @@ TEST_CASE("summary layering with journal") {
     CHECK(*v11 == "new11");
     check_labels(log, {1, 3, 4, 5, 6, 7, 8, 9, 10, 11});
 
-    // Compaction over the old summary must keep the tombstone for label 2.
+    // Уплотнение поверх старой сводки должно сохранить tombstone для метки 2.
     log.compact();
     CHECK(log.journal_size() > 16);
   }
@@ -258,10 +258,11 @@ TEST_CASE("compaction keeps tombstone over old summary") {
     CHECK(log.erase(2).has_value());
     CHECK(log.erase(4).has_value());
     log.compact();
-    // Old summary still lists labels 1..5, so journal must contain tombstones 2 and 4.
+    // Старая сводка всё ещё перечисляет метки 1..5, поэтому в журнале должны быть tombstone'ы 2
+    // и 4.
     const auto bytes = testutil::read_bytes(dir.path() / "journal.bin");
     REQUIRE(bytes.size() > 16);
-    // At least live records (1,3,5) and two tombstones.
+    // Как минимум живые записи (1,3,5) и два tombstone'а.
     CHECK(log.journal_size() > 16 + 3 * 24);
   }
   {
@@ -269,7 +270,7 @@ TEST_CASE("compaction keeps tombstone over old summary") {
     check_labels(log, {1, 3, 5});
     CHECK(log.read(2) == std::nullopt);
     CHECK(log.read(4) == std::nullopt);
-    // A fresh summary forgets the tombstones; journal becomes just a header.
+    // Новая сводка забывает tombstone'ы; журнал становится просто заголовком.
     log.summary();
     CHECK(log.journal_size() == 16);
   }
@@ -286,19 +287,19 @@ TEST_CASE("policy T explicit compact only") {
     for (std::uint64_t i = 0; i < 200; ++i) {
       CHECK(log.record(i, "x") == std::nullopt);
     }
-    // Each value "x": payload 14, record 24 bytes.
+    // Каждое значение "x": payload 14 байт, запись 24 байта.
     CHECK(log.journal_size() == 16 + 200 * 24);
 
     for (std::uint64_t i = 0; i < 100; ++i) {
       CHECK(log.record(i, "y").has_value());
     }
-    // T = 2: no automatic compaction happened.
+    // T = 2: автоматического уплотнения не было.
     CHECK(log.journal_size() == 16 + 300 * 24);
   }
   {
     logger log(dir.path(), testutil::default_config());
     REQUIRE(log.size() == 200);
-    log.compact();  // explicit compaction
+    log.compact();  // явное уплотнение
     CHECK(log.journal_size() == 16 + 200 * 24);
   }
   logger reopened(dir.path(), testutil::default_config());
@@ -318,7 +319,7 @@ TEST_CASE("compaction drops overwritten and erased records") {
     CHECK(log.record(1, "b").has_value());
     CHECK(log.record(2, "c") == std::nullopt);
     CHECK(log.erase(1).has_value());
-    // No summary exists: after compaction only live label 2 remains.
+    // Сводки нет: после уплотнения остаётся только живая метка 2.
     log.compact();
     CHECK(log.journal_size() == 16 + 24);
   }
@@ -340,7 +341,7 @@ TEST_CASE("fsync policy group of four") {
     CHECK(log.sync_count() == 0);
   }
   CHECK(log.record(4, "v") == std::nullopt);
-  CHECK(log.sync_count() == 1);  // group fsync after the 4th mutation
+  CHECK(log.sync_count() == 1);  // групповой fsync после 4-й мутации
 
   for (std::uint64_t i = 5; i <= 7; ++i) {
     CHECK(log.record(i, "v") == std::nullopt);
@@ -349,7 +350,7 @@ TEST_CASE("fsync policy group of four") {
   CHECK(log.record(8, "v") == std::nullopt);
   CHECK(log.sync_count() == 2);
 
-  // erase() is a mutation too and participates in the group counter.
+  // erase() — тоже мутация и участвует в групповом счётчике.
   for (std::uint64_t i = 1; i <= 3; ++i) {
     CHECK(log.erase(i).has_value());
     CHECK(log.sync_count() == 2);
@@ -362,16 +363,16 @@ TEST_CASE("fsync forced at summary compact and destructor") {
   testutil::temp_dir dir("fsync_forced");
   {
     logger log(dir.path(), testutil::default_config());
-    CHECK(log.record(1, "a") == std::nullopt);  // unsynced count = 1 < 4
+    CHECK(log.record(1, "a") == std::nullopt);  // несинхронизированных операций = 1 < 4
     CHECK(log.sync_count() == 0);
-    log.summary();  // must fsync/truncate journal even below the batch threshold
+    log.summary();  // должен выполнить fsync/обрезку журнала даже ниже порога группы
     CHECK(log.journal_size() == 16);
-    // Write another operation and compact below the batch threshold.
+    // Ещё одна операция и уплотнение ниже порога группы.
     CHECK(log.record(2, "b") == std::nullopt);
     log.compact();
     CHECK(log.journal_size() == 16 + 2 * 24);
   }
-  // Destructor flushes the remaining unsynced mutation; data survives reopen.
+  // Деструктор сбрасывает оставшуюся несинхронизированную мутацию; данные переживают переоткрытие.
   logger reopened(dir.path(), testutil::default_config());
   REQUIRE(reopened.size() == 2);
   const auto v1 = reopened.read(1);

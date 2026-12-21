@@ -24,8 +24,8 @@ std::size_t padding_for(std::size_t unpadded_size) {
   return (format::alignment - (unpadded_size % format::alignment)) % format::alignment;
 }
 
-// Scans [data, data + size) that starts at file_offset in `file`, collecting
-// valid records until the first incomplete or CRC-damaged record.
+// Сканирует [data, data + size), начинающийся по file_offset в файле `file`,
+// собирая валидные записи до первой неполной или повреждённой по CRC записи.
 std::vector<journal::located> scan_buffer(const std::vector<std::uint8_t>& data,
                                           std::uint64_t file_offset, std::size_t* consumed_out) {
   std::vector<journal::located> out;
@@ -52,7 +52,7 @@ void write_header(int fd, std::uint64_t offset) {
   detail::write_all_at(fd, header.data(), header.size(), offset);
 }
 
-// Reads the header of an existing file and validates it.
+// Читает заголовок существующего файла и проверяет его.
 void validate_file_header(int fd, std::uint64_t file_size, std::uint64_t file_offset) {
   std::array<std::uint8_t, format::header_size> header{};
   if (file_size < format::header_size) {
@@ -79,7 +79,7 @@ journal::journal(std::filesystem::path path) : path_(std::move(path)) {
     detail::throw_io("cannot open journal " + path_.string(), errno);
   }
   if (raw < 0) {
-    // New journal: create it and persist the header before reporting success.
+    // Новый журнал: создать его и зафиксировать заголовок до сообщения об успехе.
     detail::fd_guard created(detail::open_file(path_, O_RDWR | O_CREAT | O_EXCL, 0644));
     write_header(created.get(), 0);
     detail::fsync_fd(created.get());
@@ -91,8 +91,8 @@ journal::journal(std::filesystem::path path) : path_(std::move(path)) {
   fd_.reset(raw);
   const std::uint64_t file_size = detail::fd_size(fd_.get());
   if (file_size == 0) {
-    // Test case: an empty journal file is treated as a journal without a
-    // header; the header is written in place and persisted.
+    // Особый случай: пустой файл журнала трактуется как журнал без
+    // заголовка; заголовок дописывается на место и фиксируется.
     write_header(fd_.get(), 0);
     detail::fsync_fd(fd_.get());
     end_ = format::header_size;
@@ -104,7 +104,7 @@ journal::journal(std::filesystem::path path) : path_(std::move(path)) {
     if (!format::is_header_prefix(prefix.data(), prefix.size())) {
       throw corrupt_error("truncated journal header", file_size);
     }
-    // A header write was torn by a crash: finish it.
+    // Запись заголовка была оборвана крахом: дописываем его.
     detail::truncate_fd(fd_.get(), 0);
     write_header(fd_.get(), 0);
     detail::fsync_fd(fd_.get());
@@ -131,7 +131,7 @@ std::uint64_t journal::append(const format::payload& p, fault_action& fault) {
     detail::write_all_at(fd_.get(), bytes.data(), to_write, offset);
     end_ = offset + static_cast<std::uint64_t>(to_write);
   } catch (...) {
-    // Keep end_offset() in sync with whatever actually reached the file.
+    // Держим end_offset() в соответствии с тем, что реально попало в файл.
     end_ = detail::fd_size(fd_.get());
     fault = {};
     throw;
@@ -193,8 +193,9 @@ std::vector<journal::located> journal::recover() {
   std::vector<located> records = scan_buffer(data, format::header_size, &consumed);
   const std::uint64_t valid_end = format::header_size + static_cast<std::uint64_t>(consumed);
   if (valid_end < total) {
-    // Documented boundary: an incomplete record or a complete record with a
-    // bad CRC is a torn/damaged tail; keep the valid prefix and trim the rest.
+    // Задокументированная граница: неполная запись или полная запись с
+    // неверным CRC — оборванный/повреждённый хвост; сохраняем валидный префикс и обрезаем
+    // остальное.
     truncate_to(valid_end);
   }
   return records;

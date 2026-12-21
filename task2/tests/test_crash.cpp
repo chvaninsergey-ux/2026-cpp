@@ -13,8 +13,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// Base state: labels 1..3 with value "base" (record size 32 bytes each),
-// journal size = 16 + 3 * 32 = 112 bytes.
+// Базовое состояние: метки 1..3 со значением "base" (размер каждой записи 32 байта),
+// размер журнала = 16 + 3 * 32 = 112 байт.
 void write_base(const fs::path& dir) {
   logger log(dir, testutil::default_config());
   for (std::uint64_t i = 1; i <= 3; ++i) {
@@ -44,16 +44,16 @@ TEST_CASE("crash partial record write") {
   {
     lablog::config cfg = testutil::default_config();
     cfg.fault.type = lablog::fault_action::kind::short_write;
-    cfg.fault.max_bytes = 16;  // half of the 32-byte record (4 + 17 + 4 + 7 pad)
+    cfg.fault.max_bytes = 16;  // половина 32-байтовой записи (4 + 17 + 4 + 7 паддинга)
     logger log(dir.path(), cfg);
 
     CHECK_THROWS_AS(log.record(4, "tail"), io_error);
-    // Failed mutation is not applied in memory (C1).
+    // Неудачная мутация не применяется в памяти (C1).
     CHECK(log.size() == 3);
     CHECK(log.read(4) == std::nullopt);
   }
 
-  // The torn tail is trimmed on recovery; the confirmed base is intact.
+  // Оборванный хвост обрезается при восстановлении; подтверждённая база цела.
   logger reopened(dir.path(), testutil::default_config());
   REQUIRE(reopened.size() == 3);
   check_base_entries(reopened);
@@ -61,7 +61,7 @@ TEST_CASE("crash partial record write") {
   CHECK(testutil::collect(reopened) == kBase);
   CHECK(reopened.journal_size() == base_size);
 
-  // The logger is usable again after recovery.
+  // После восстановления регистратор снова пригоден к работе.
   CHECK(reopened.record(4, "tail") == std::nullopt);
   logger again(dir.path(), testutil::default_config());
   REQUIRE(again.size() == 4);
@@ -84,9 +84,9 @@ TEST_CASE("crash after write before fsync") {
     CHECK(log.read(4) == std::nullopt);
   }
 
-  // The complete unsynced record may or may not survive a crash; the
-  // recovered state must be a consistent prefix (C3): either the base state
-  // or the base state plus the complete record, never anything else.
+  // Полная несинхронизированная запись может пережить крах, а может и нет;
+  // восстановленное состояние должно быть согласованным префиксом (C3): либо
+  // базовое состояние, либо базовое состояние плюс полная запись, и ничего другого.
   logger reopened(dir.path(), testutil::default_config());
   check_base_entries(reopened);
   CHECK((reopened.size() == 3 || reopened.size() == 4));
@@ -115,13 +115,13 @@ TEST_CASE("crash after record fsync") {
     logger log(dir.path(), cfg);
 
     CHECK_THROWS_AS(log.record(4, "tail"), io_error);
-    // Even though the fsync completed, the exception means the mutation was
-    // not applied to memory.
+    // Хотя fsync завершился, исключение означает, что мутация не была
+    // применена к памяти.
     CHECK(log.size() == 3);
     CHECK(log.read(4) == std::nullopt);
   }
 
-  // The record was fsynced before the failure, so it must be recovered.
+  // Запись была синхронизирована до отказа, поэтому она должна восстановиться.
   logger reopened(dir.path(), testutil::default_config());
   REQUIRE(reopened.size() == 4);
   check_base_entries(reopened);

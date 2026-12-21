@@ -11,7 +11,7 @@ namespace lablog::detail {
 
 [[noreturn]] void throw_io(const std::string& what, int err);
 
-// Opens a file or throws io_error.
+// Открывает файл или бросает io_error.
 fd_guard open_file(const std::filesystem::path& path, int flags, int mode = 0644);
 
 void write_all_at(int fd, const std::uint8_t* data, std::size_t size, std::uint64_t offset);
@@ -22,8 +22,8 @@ std::uint64_t fd_size(int fd);
 void fsync_directory(const std::filesystem::path& dir);
 void rename_path(const std::filesystem::path& from, const std::filesystem::path& to);
 
-// Writes data to temp file in the target's directory, fsyncs it, renames it
-// over target and fsyncs the directory.
+// Записывает данные во временный файл в каталоге цели, выполняет fsync,
+// переименовывает поверх цели и выполняет fsync каталога.
 void write_file_atomic(const std::filesystem::path& target, const std::uint8_t* data,
                        std::size_t size);
 

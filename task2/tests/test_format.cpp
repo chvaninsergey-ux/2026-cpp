@@ -68,7 +68,7 @@ TEST_CASE("unknown version rejected") {
   } catch (...) {
     FAIL("expected unknown_version");
   }
-  // unknown_version is also a corrupt_error and a lablog::error.
+  // unknown_version также является corrupt_error и lablog::error.
   CHECK_THROWS_AS(logger(dir.path(), testutil::default_config()), corrupt_error);
   CHECK_THROWS_AS(logger(dir.path(), testutil::default_config()), lablog::error);
 }
@@ -154,22 +154,22 @@ TEST_CASE("padding not included in payload length") {
   testutil::temp_dir dir("padding_length");
   logger log(dir.path(), testutil::default_config());
 
-  // Empty value: payload = 1 + 8 + 4 = 13, record = 4 + 13 + 4 = 21 -> 24.
+  // Пустое значение: payload = 1 + 8 + 4 = 13, запись = 4 + 13 + 4 = 21 -> 24.
   CHECK(log.record(1, "") == std::nullopt);
   CHECK(log.journal_size() == 16 + 24);
   auto bytes = testutil::read_bytes(dir.path() / "journal.bin");
   REQUIRE(bytes.size() == 16 + 24);
-  // u32 length field at offset 16 is the payload length, without padding.
+  // Поле u32 длины по смещению 16 — длина payload без паддинга.
   CHECK(bytes[16] == 13);
   CHECK(bytes[17] == 0);
   CHECK(bytes[18] == 0);
   CHECK(bytes[19] == 0);
-  // Three padding zero bytes at the end.
+  // В конце три нулевых байта паддинга.
   CHECK(bytes[37] == 0);
   CHECK(bytes[38] == 0);
   CHECK(bytes[39] == 0);
 
-  // Value "hello" (5): payload = 18, record = 26 -> 32.
+  // Значение "hello" (5): payload = 18, запись = 26 -> 32.
   CHECK(log.record(2, "hello") == std::nullopt);
   CHECK(log.journal_size() == 16 + 24 + 32);
   bytes = testutil::read_bytes(dir.path() / "journal.bin");
@@ -182,12 +182,12 @@ TEST_CASE("crc covers payload only, not padding") {
   testutil::temp_dir dir("crc_payload_only");
   {
     logger log(dir.path(), testutil::default_config());
-    log.record(5, "hello");  // record size 32, 6 padding bytes
+    log.record(5, "hello");  // размер записи 32, 6 байт паддинга
   }
   const fs::path journal_path = dir.path() / "journal.bin";
   auto bytes = testutil::read_bytes(journal_path);
   REQUIRE(bytes.size() == 16 + 32);
-  bytes.back() = 0xFF;  // damage a padding byte, payload and CRC stay intact
+  bytes.back() = 0xFF;  // портим байт паддинга, payload и CRC остаются целы
   testutil::write_bytes(journal_path, bytes);
 
   logger reopened(dir.path(), testutil::default_config());
@@ -204,9 +204,9 @@ TEST_CASE("tombstone is written to journal and survives reopen") {
     log.erase(1);
   }
   const auto bytes = testutil::read_bytes(dir.path() / "journal.bin");
-  // First record: 4 + (1+8+4+1) + 4 = 22 -> 24 bytes; second record starts at 16+24.
+  // Первая запись: 4 + (1+8+4+1) + 4 = 22 -> 24 байта; вторая начинается с 16+24.
   REQUIRE(bytes.size() == 16 + 24 + 24);
-  CHECK(bytes[16 + 24 + 4] == 0x02);  // tombstone opcode in the journal
+  CHECK(bytes[16 + 24 + 4] == 0x02);  // опкод tombstone в журнале
 
   logger reopened(dir.path(), testutil::default_config());
   CHECK(reopened.read(1) == std::nullopt);

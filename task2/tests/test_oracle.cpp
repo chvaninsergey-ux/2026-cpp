@@ -17,18 +17,18 @@ using model_t = std::map<std::uint64_t, std::string>;
 void compare_with_model(const logger& log, const model_t& model, std::mt19937& rng) {
   REQUIRE(log.size() == model.size());
 
-  // Sorted full iteration must match the model exactly.
+  // Полный обход по порядку должен точно совпадать с моделью.
   const std::vector<logger::value_type> expected(model.begin(), model.end());
   CHECK(testutil::collect(log) == expected);
 
-  // Every live key reads back its current value.
+  // Каждая живая метка возвращает своё текущее значение.
   for (const auto& [label, value] : model) {
     const auto got = log.read(label);
     REQUIRE(got.has_value());
     CHECK(*got == value);
   }
 
-  // A random sample may hit absent labels as well.
+  // Случайная выборка может задеть и отсутствующие метки.
   for (int i = 0; i < 16; ++i) {
     const std::uint64_t label = rng() % 150;
     const auto got = log.read(label);
@@ -45,8 +45,8 @@ void compare_with_model(const logger& log, const model_t& model, std::mt19937& r
 void run_oracle(std::uint32_t seed, int ops) {
   testutil::temp_dir dir("oracle_" + std::to_string(seed));
   lablog::config cfg = testutil::default_config();
-  cfg.ram_limit = 160;        // small on purpose: forces eviction to disk
-  cfg.fsync_batch = 1000000;  // fsync policy has its own dedicated test
+  cfg.ram_limit = 160;        // намеренно мал: заставляет вытеснять на диск
+  cfg.fsync_batch = 1000000;  // у политики fsync есть отдельный тест
 
   std::mt19937 rng(seed);
   model_t model;
@@ -59,7 +59,7 @@ void run_oracle(std::uint32_t seed, int ops) {
       const std::uint64_t label = rng() % 100;
       const unsigned choice = rng() % 10;
 
-      if (choice < 5) {  // record
+      if (choice < 5) {  // запись
         const std::size_t len = rng() % 20;
         std::string value;
         value.reserve(len);
@@ -75,7 +75,7 @@ void run_oracle(std::uint32_t seed, int ops) {
           CHECK(*previous == it->second);
         }
         model[label] = value;
-      } else if (choice < 7) {  // erase
+      } else if (choice < 7) {  // стирание
         const auto previous = log.erase(label);
         const auto it = model.find(label);
         if (it == model.end()) {
@@ -85,7 +85,7 @@ void run_oracle(std::uint32_t seed, int ops) {
           CHECK(*previous == it->second);
           model.erase(it);
         }
-      } else {  // read
+      } else {  // чтение
         const auto value = log.read(label);
         const auto it = model.find(label);
         if (it == model.end()) {
@@ -96,8 +96,8 @@ void run_oracle(std::uint32_t seed, int ops) {
         }
       }
 
-      // After every operation: size, full sorted iteration and random reads
-      // must match the in-memory model.
+      // После каждой операции: size, полный обход по порядку и случайные чтения
+      // должны совпадать с моделью в памяти.
       REQUIRE(log.size() == model.size());
       {
         const std::vector<logger::value_type> expected(model.begin(), model.end());
@@ -118,7 +118,7 @@ void run_oracle(std::uint32_t seed, int ops) {
     compare_with_model(log, model, rng);
   }
 
-  // Reopen and compare the full state, then run more operations on top.
+  // Переоткрываем и сравниваем всё состояние, затем выполняем ещё операции.
   {
     logger log(dir.path(), cfg);
     compare_with_model(log, model, rng);
@@ -154,7 +154,7 @@ void run_oracle(std::uint32_t seed, int ops) {
     compare_with_model(log, model, rng);
   }
 
-  // Second reopen after the extra operations.
+  // Второе переоткрытие после дополнительных операций.
   {
     logger log(dir.path(), cfg);
     compare_with_model(log, model, rng);

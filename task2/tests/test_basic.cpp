@@ -62,7 +62,7 @@ TEST_CASE("size after record record erase record") {
   CHECK(log.record(1, "a") == std::nullopt);
   CHECK(log.record(2, "b") == std::nullopt);
   CHECK(log.size() == 2);
-  CHECK(log.record(1, "c").has_value());  // overwrite does not add a label
+  CHECK(log.record(1, "c").has_value());  // перезапись не добавляет метку
   CHECK(log.size() == 2);
   CHECK(log.erase(2).has_value());
   CHECK(log.size() == 1);
@@ -84,7 +84,7 @@ TEST_CASE("reopen preserves confirmed mutations and tombstone") {
     CHECK(log.size() == 2);
     REQUIRE(log.read(1).has_value());
     CHECK(*log.read(1) == "a");
-    CHECK(log.read(2) == std::nullopt);  // tombstone prevents resurrection
+    CHECK(log.read(2) == std::nullopt);  // tombstone не даёт метке воскреснуть
     REQUIRE(log.read(3).has_value());
     CHECK(*log.read(3) == "c");
 
@@ -128,29 +128,29 @@ TEST_CASE("iterator snapshot semantics") {
   log.record(2, "b");
   log.record(3, "c");
 
-  // The iterator fixes the label set at creation; values are read on
-  // dereference. Use one range object so begin()/end() share the snapshot.
+  // Итератор фиксирует множество меток при создании; значения читаются при
+  // разыменовании. Используйте один объект range, чтобы begin()/end() делили один снимок.
   const logger::label_range range = log.view();
   logger::iterator it = range.begin();
   const logger::iterator last = range.end();
 
   REQUIRE(*it == logger::value_type{1, "a"});
 
-  // Erasing the label the iterator currently points to invalidates its
-  // dereference, but ++ skips to the next live label of the snapshot.
+  // Стирание метки, на которую сейчас указывает итератор, делает невалидным
+  // её разыменование, но ++ переходит к следующей живой метке снимка.
   log.erase(1);
   CHECK_THROWS_AS(*it, error);
   ++it;
   REQUIRE(it != last);
   CHECK(*it == logger::value_type{2, "b"});
 
-  // Values are read at dereference time, so updates are visible...
+  // Значения читаются при разыменовании, поэтому обновления видны...
   log.record(2, "B");
   CHECK(*it == logger::value_type{2, "B"});
 
-  // ...erased labels that have not been reached are skipped...
+  // ...стёртые метки, до которых ещё не дошли, пропускаются...
   log.erase(3);
-  // ...and labels added after iterator creation are not part of the snapshot.
+  // ...а метки, добавленные после создания итератора, не входят в снимок.
   log.record(4, "d");
 
   ++it;

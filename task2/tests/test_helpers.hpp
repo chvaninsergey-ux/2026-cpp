@@ -59,7 +59,7 @@ inline void write_bytes(const std::filesystem::path& p, const std::vector<std::u
   out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
 }
 
-// Size of one R = 3 record carrying a string value of value_length bytes.
+// Размер одной записи R = 3 со строковым значением длины value_length байт.
 inline std::size_t record_size(std::size_t value_length) {
   const std::size_t payload = 1 + 8 + 4 + value_length;
   const std::size_t unpadded = 4 + payload + 4;

@@ -25,7 +25,7 @@ logger::logger(std::filesystem::path dir, config cfg) : dir_(std::move(dir)), cf
     throw io_error("not a directory: " + dir_.string(), ENOTDIR);
   }
 
-  // 1. Restore from the snapshot, if it exists.
+  // 1. Восстановление из сводки, если она существует.
   std::error_code exists_ec;
   if (std::filesystem::exists(dir_ / "summary.bin", exists_ec)) {
     const auto records = scan_file(dir_ / "summary.bin");
@@ -40,7 +40,7 @@ logger::logger(std::filesystem::path dir, config cfg) : dir_(std::move(dir)), cf
     }
   }
 
-  // 2. Create/open the journal and replay it in file order (C4).
+  // 2. Создать/открыть журнал и проиграть его в порядке файла (C4).
   journal_ = std::make_unique<journal>(dir_ / "journal.bin");
   const auto records = journal_->recover();
   for (const auto& rec : records) {
@@ -57,8 +57,8 @@ logger::~logger() {
     try {
       journal_->sync();
     } catch (...) {
-      // A destructor must not throw; pending operations were already
-      // acknowledged according to policy F.
+      // Деструктор не должен бросать исключения; отложенные операции уже
+      // подтверждены согласно политике F.
     }
   }
 }
@@ -148,7 +148,7 @@ void logger::evict_one() const {
   for (;;) {
     auto it = cache_.find(*hand_);
     if (it == cache_.end()) {
-      // Defensive: cache and clock list must stay in sync.
+      // Защитная проверка: кэш и список CLOCK должны оставаться согласованными.
       hand_ = clock_.erase(hand_);
       if (clock_.empty()) {
         hand_ = clock_.end();
@@ -273,7 +273,7 @@ void logger::summary() {
   for (const auto& [label, loc] : index_) {
     summary_labels_.insert(label);
   }
-  // Journal is truncated to its header after a successful summary.
+  // После успешной сводки журнал обрезается до заголовка.
   journal_->truncate_to(format::header_size);
   unsynced_ = 0;
 }
@@ -295,8 +295,8 @@ void logger::compact() {
     const std::vector<std::uint8_t> rec = format::encode_record(p);
     bytes.insert(bytes.end(), rec.begin(), rec.end());
   }
-  // Tombstones must survive compaction while the old summary.bin still
-  // contains the label; otherwise recovery would resurrect it.
+  // Tombstone'ы должны пережить уплотнение, пока старый summary.bin ещё
+  // содержит метку; иначе восстановление воскресит её.
   for (const label_t label : summary_labels_) {
     if (index_.find(label) != index_.end()) {
       continue;

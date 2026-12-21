@@ -29,7 +29,7 @@ TEST_CASE("io_error on unwritable directory") {
 
   SUBCASE("read-only directory") {
     if (::geteuid() == 0) {
-      return;  // root bypasses permission checks
+      return;  // root обходит проверки прав
     }
     const fs::path ro = dir.path() / "readonly";
     fs::create_directories(ro);
@@ -54,16 +54,16 @@ TEST_CASE("io_error injected write poisons logger and leaves memory unchanged") 
     logger log(dir.path(), cfg);
 
     CHECK_THROWS_AS(log.record(1, "a"), io_error);
-    // C1: failed journal write means the mutation is not applied in memory.
+    // C1: неудачная запись в журнал — мутация не применяется в памяти.
     CHECK(log.size() == 0);
     CHECK(log.read(1) == std::nullopt);
-    // The logger is poisoned after an I/O failure and refuses further mutations.
+    // После ошибки ввода-вывода регистратор отравлен и отказывает в дальнейших мутациях.
     CHECK_THROWS_AS(log.record(2, "b"), io_error);
     CHECK_THROWS_AS(log.erase(1), io_error);
     CHECK(log.size() == 0);
   }
 
-  // Reopen: the torn 3-byte record is discarded, the base is empty.
+  // Переоткрытие: оборванная 3-байтовая запись отбрасывается, база пуста.
   {
     logger log(dir.path(), testutil::default_config());
     CHECK(log.size() == 0);
@@ -85,7 +85,7 @@ TEST_CASE("error hierarchy") {
   static_assert(std::is_base_of_v<error, unknown_version>);
   static_assert(std::is_base_of_v<std::runtime_error, error>);
 
-  // Every library exception can be caught as lablog::error / std::exception.
+  // Любое исключение библиотеки ловится как lablog::error / std::exception.
   bool caught_io = false;
   try {
     throw io_error("disk", 5);
@@ -113,7 +113,7 @@ TEST_CASE("error hierarchy") {
   }
   CHECK(caught_by_std_exception);
 
-  // unknown_version is caught as corrupt_error in a real constructor call.
+  // unknown_version ловится как corrupt_error при реальном вызове конструктора.
   testutil::temp_dir dir("hierarchy_unknown");
   std::vector<std::uint8_t> header(16, 0);
   header[0] = 'L';

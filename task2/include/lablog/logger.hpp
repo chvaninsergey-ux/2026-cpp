@@ -18,19 +18,19 @@
 
 namespace lablog {
 
-// Configuration of a logger instance.
+// Конфигурация экземпляра регистратора.
 struct config {
-  // RAM budget for cached values (M = 2, CLOCK eviction). Each cached label
-  // is accounted as value.size() + 32 bytes of overhead; the label index is
-  // always kept in memory.
+  // Бюджет ОЗУ для кэшированных значений (M = 2, вытеснение CLOCK). Каждая
+  // кэшированная метка учитывается как value.size() + 32 байта накладных
+  // расходов; индекс меток всегда хранится в памяти.
   std::size_t ram_limit = 1024 * 1024;
-  // F = 1: group fsync after this many mutations (variant 8: N = 4).
+  // F = 1: групповой fsync после стольких мутаций (вариант 8: N = 4).
   std::size_t fsync_batch = 4;
-  // One-shot failure injection hook for crash tests (§6.3).
+  // Одноразовый хук инъекции отказа для тестов краха (§6.3).
   fault_action fault{};
 };
 
-// Single-threaded measurement logger: journal first, then memory.
+// Однопоточный регистратор измерений: сначала журнал, затем память.
 class logger {
  public:
   using label_t = std::uint64_t;  // K = 1
@@ -44,13 +44,13 @@ class logger {
   logger(logger&&) = delete;
   logger& operator=(logger&&) = delete;
 
-  // Writes a record mutation to the journal, then applies it in memory.
-  // Returns the previous value if the label was live.
+  // Записывает мутацию record в журнал, затем применяет её в памяти.
+  // Возвращает прежнее значение, если метка была жива.
   std::optional<value_t> record(label_t label, value_t value);
-  // Reads a live label (from RAM cache or, when evicted, from disk).
+  // Читает живую метку (из кэша ОЗУ или, если вытеснена, с диска).
   std::optional<value_t> read(const label_t& label) const;
-  // Writes a tombstone to the journal, then removes the label from memory.
-  // Returns the previous value if the label was live.
+  // Пишет tombstone в журнал, затем удаляет метку из памяти.
+  // Возвращает прежнее значение, если метка была жива.
   std::optional<value_t> erase(const label_t& label);
 
   std::size_t size() const;
@@ -61,18 +61,18 @@ class logger {
 
   iterator begin() const;
   iterator end() const;
-  // S = 1: range [from, to); empty when to <= from.
+  // S = 1: диапазон [from, to); пуст, если to <= from.
   label_range view(const label_t& from, const label_t& to) const;
   label_range view() const;
 
-  // Writes a full snapshot to summary.bin (temp -> fsync -> rename) and
-  // truncates the journal to its header.
+  // Записывает полную сводку в summary.bin (temp -> fsync -> rename) и
+  // обрезает журнал до его заголовка.
   void summary();
-  // T = 2: explicit compaction only. Rewrites the journal with one record per
-  // live label plus tombstones for labels still present in summary.bin.
+  // T = 2: только явное уплотнение. Переписывает журнал: по одной записи на
+  // живую метку плюс tombstones для меток, ещё присутствующих в summary.bin.
   void compact();
 
-  // Diagnostics / test accessors (see README).
+  // Диагностические / тестовые аксессоры (см. README).
   bool is_cached(label_t label) const;
   std::size_t cached_count() const;
   std::size_t sync_count() const noexcept;
@@ -117,10 +117,10 @@ class logger {
   bool poisoned_ = false;
 };
 
-// Input iterator over a snapshot of label set taken at creation (C5):
-// the set of visited labels is fixed; each value is read when the iterator
-// is dereferenced. Labels erased before the iterator reaches them are
-// skipped automatically; labels added later are not visited.
+// Входной итератор по снимку множества меток, зафиксированному при создании (C5):
+// набор посещаемых меток фиксирован; значение читается при разыменовании
+// итератора. Метки, стёртые до того, как итератор до них дошёл,
+// пропускаются автоматически; добавленные позже метки не посещаются.
 class logger::iterator {
  public:
   using value_type = logger::value_type;

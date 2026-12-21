@@ -2,7 +2,7 @@
 
 namespace lablog::detail {
 
-// RAII owner of a POSIX file descriptor.
+// RAII-владелец POSIX-дескриптора файла.
 class fd_guard {
  public:
   fd_guard() = default;
