@@ -32,6 +32,8 @@ if(BUILD_TESTING)
     tests/test_recovery.cpp
     tests/test_eviction.cpp
     tests/test_errors.cpp
+    tests/test_oracle.cpp
+    tests/test_crash.cpp
   )
   target_link_libraries(unit_tests PRIVATE lablog)
   target_include_directories(unit_tests PRIVATE
