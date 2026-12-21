@@ -13,7 +13,7 @@ struct state {
   double gamma = 0.0;
   double rho2 = 0.0;
   double gamma_rho = 0.0;
-  int edges = 2;            // 0 clamped, 1 reflecting, 2 periodic
+  int edges = 2;            // 0 — заделка, 1 — отражение, 2 — периодика
   std::vector<double> curr; // u^n
   std::vector<double> prev; // u^{n-1}
   std::size_t steps_done = 0;

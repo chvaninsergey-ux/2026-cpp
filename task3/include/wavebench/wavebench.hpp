@@ -49,9 +49,9 @@ private:
 using field_fn = std::function<double(double x, double y)>;
 
 enum class boundary {
-  clamped,    // T = 0: u = 0 on the boundary, boundary nodes are not updated
-  reflecting, // T = 1: mirror ghost nodes, du/dn = 0
-  periodic    // T = 2: torus
+  clamped,    // T = 0: u = 0 на границе, граничные узлы не обновляются
+  reflecting, // T = 1: зеркальные фиктивные узлы, du/dn = 0
+  periodic    // T = 2: тор
 };
 
 struct config {
@@ -59,44 +59,44 @@ struct config {
   std::size_t grid_h = 256;
   double rho = 0.5;
 
-  // Variant H = 1: gamma = 0.05 * (1 + (8 mod 4)) = 0.05.
+  // Вариант H = 1: gamma = 0.05 * (1 + (8 mod 4)) = 0.05.
   double gamma = 0.05;
 
   field_fn initial;
   field_fn initial_prev;
 
-  // Variant T = 2.
+  // Вариант T = 2.
   boundary edges = boundary::periodic;
 
-  // Variant W = 1: 0 means clamp(hardware_concurrency, 2, 16).
+  // Вариант W = 1: 0 означает clamp(hardware_concurrency, 2, 16).
   std::size_t threads = 0;
 
-  // Variant G = 0: horizontal stripes. 0 means equal to resolved threads.
+  // Вариант G = 0: горизонтальные полосы. 0 означает равно числу потоков.
   std::size_t areas = 0;
 
-  // Variant S = 1: stop after a step when max|u| < eps_amp.
-  // Set to 0 to disable the amplitude criterion.
+  // Вариант S = 1: останов после шага, когда max|u| < eps_amp.
+  // 0 отключает критерий по амплитуде.
   double eps_amp = 1e-6;
 
-  // Variant K = 32: automatic snapshots every snapshot_every steps.
-  // Automatic snapshots are written only when snapshot_dir is non-empty.
+  // Вариант K = 32: автоматические снимки каждые snapshot_every шагов.
+  // Автоматические снимки пишутся, только если snapshot_dir не пуст.
   std::filesystem::path snapshot_dir;
   std::size_t snapshot_every = 32;
 
-  // Optional profile of E^n (disabled by default because it costs one pass
-  // over the grid per step).
+  // Необязательный профиль E^n (по умолчанию выключен, так как требует
+  // одного прохода по сетке на каждый шаг).
   bool record_energy = false;
 
-  // Test hooks. post_area_hook is called by a worker after an area of the
-  // new layer (layer is row-major, index = i * grid_h + j) has been computed.
-  // step is the number of the completed step (1-based). Hooks must not throw
-  // and must only modify cells belonging to the given area.
+  // Тестовые хуки. post_area_hook вызывается рабочим потоком после вычисления
+  // области нового слоя (слой хранится построчно, индекс = i * grid_h + j).
+  // step — номер завершённого шага (с 1). Хуки не должны бросать исключения
+  // и должны изменять только ячейки, принадлежащие данной области.
   std::function<void(std::size_t step, std::size_t area,
                      std::vector<double>& layer)>
       post_area_hook;
 
-  // Called by the coordinator after a step is committed, before the stop
-  // decision. Must not throw.
+  // Вызывается координатором после фиксации шага, до решения об останове.
+  // Не должен бросать исключения.
   std::function<void(std::size_t step)> step_hook;
 };
 
@@ -107,8 +107,8 @@ struct frame {
   std::vector<double> data;
 };
 
-// Reads a WBCH v1 frame. Throws wavebench::error on bad magic, version,
-// truncation or size mismatch.
+// Читает кадр WBCH v1. Бросает wavebench::error при неверной магии, версии,
+// обрезанном файле или несовпадении размеров.
 frame read_frame(const std::filesystem::path& file);
 
 class bench {
@@ -121,15 +121,16 @@ public:
   bench(bench&&) = delete;
   bench& operator=(bench&&) = delete;
 
-  // Performs at most max_steps additional steps from the current frame.
-  // Throws config_error never (validation is in the constructor); throws
-  // error on access violations, numerics_error on NaN/Inf.
+  // Выполняет не более max_steps дополнительных шагов от текущего кадра.
+  // config_error не бросает никогда (валидация в конструкторе); бросает
+  // error при нарушении доступа, numerics_error при NaN/Inf.
   void run(std::size_t max_steps);
 
-  // Cooperative stop: the current step is completed, then run() returns.
+  // Кооперативный останов: текущий шаг доводится до конца, затем run()
+  // возвращает управление.
   void stop() noexcept;
 
-  // Available only when run() is not active; otherwise throws error.
+  // Доступно только когда run() не активен; иначе бросает error.
   void snapshot(const std::filesystem::path& file) const;
   const std::vector<double>& field() const;
 

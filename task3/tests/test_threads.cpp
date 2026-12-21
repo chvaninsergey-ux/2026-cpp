@@ -112,7 +112,7 @@ TEST_CASE("numerics error: injected NaN reports area/step/node, joins threads "
         cfg.grid_w = 16;
         cfg.grid_h = 12;
         cfg.threads = 2;
-        cfg.areas = 3; // area 1 covers columns j=4..7
+        cfg.areas = 3; // область 1 покрывает столбцы j=4..7
         cfg.eps_amp = 0.0;
         cfg.post_area_hook = [](std::size_t step, std::size_t area,
                                 std::vector<double>& layer) {

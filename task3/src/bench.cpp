@@ -76,8 +76,8 @@ bench::bench(config cfg) : impl_(std::make_unique<impl>()) {
 
   const std::size_t cells = c.grid_w * c.grid_h;
   impl_->layers.assign(3, std::vector<double>(cells, 0.0));
-  // Layer mapping for step n: curr = n % 3, prev = (n + 2) % 3,
-  // next = (n + 1) % 3. Initially u^0 is in layer 0 and u^-1 in layer 2.
+  // Отображение слоёв для шага n: curr = n % 3, prev = (n + 2) % 3,
+  // next = (n + 1) % 3. Изначально u^0 в слое 0, а u^-1 в слое 2.
   detail::init_field(impl_->layers[0], c.grid_w, c.grid_h, c.edges, c.initial);
   detail::init_field(impl_->layers[2], c.grid_w, c.grid_h, c.edges,
                      c.initial_prev);
@@ -182,8 +182,8 @@ void bench::run(std::size_t max_steps) {
         shared.error_flag.store(true, std::memory_order_relaxed);
       }
 
-      bar.arrive_and_wait(); // all areas finished writing the new layer
-      bar.arrive_and_wait(); // coordinator processed the step
+      bar.arrive_and_wait(); // все области закончили запись нового слоя
+      bar.arrive_and_wait(); // координатор обработал шаг
       if (!shared.keep_going) {
         break;
       }
@@ -206,7 +206,7 @@ void bench::run(std::size_t max_steps) {
   std::exception_ptr worker_exception;
 
   for (;;) {
-    bar.arrive_and_wait(); // computation barrier
+    bar.arrive_and_wait(); // барьер вычислений
 
     const std::size_t n = shared.step_index;
     const std::size_t completed_step = n + 1;
@@ -283,7 +283,7 @@ void bench::run(std::size_t max_steps) {
       }
     }
     shared.keep_going = keep_going;
-    bar.arrive_and_wait(); // decision barrier
+    bar.arrive_and_wait(); // барьер принятия решения
 
     if (!keep_going) {
       break;

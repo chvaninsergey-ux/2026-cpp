@@ -27,7 +27,7 @@ inline wavebench::config base_config() {
   cfg.edges = wavebench::boundary::periodic;
   cfg.threads = 1;
   cfg.areas = 1;
-  cfg.eps_amp = 0.0; // disable early stop unless a test enables it
+  cfg.eps_amp = 0.0; // отключает ранний останов, если тест не включит его
   cfg.snapshot_every = 32;
   return cfg;
 }

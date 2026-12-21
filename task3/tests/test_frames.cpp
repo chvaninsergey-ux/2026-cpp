@@ -84,7 +84,7 @@ TEST_CASE("frames: unknown version is an error") {
 
   auto bytes = read_bytes(good);
   REQUIRE(bytes.size() > 8);
-  bytes[4] = 2; // version u32 LE = 2
+  bytes[4] = 2; // версия u32 LE = 2
   bytes[5] = 0;
   bytes[6] = 0;
   bytes[7] = 0;
@@ -137,7 +137,7 @@ TEST_CASE("frames: variant K=32 automatic frames appear at steps 32 and 64") {
   CHECK(all_finite(f32.data));
   CHECK(all_finite(f64.data));
 
-  b.run(34); // global step 104: next multiple is 96
+  b.run(34); // глобальный шаг 104: следующее кратное — 96
   CHECK(std::filesystem::exists(dir / "frame_0096.bin"));
   CHECK(read_frame(dir / "frame_0096.bin").step == 96);
   std::filesystem::remove_all(dir);

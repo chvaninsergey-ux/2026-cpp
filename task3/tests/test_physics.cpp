@@ -157,7 +157,7 @@ TEST_CASE("energy gamma=0: measured O(dt^2) drift on 32x32 over 1000 steps") {
   oracle::advance(s, 1000);
   const double e1 = oracle::energy(s);
   CHECK(e0 > 0.0);
-  // Measured relative drift on this grid is about 1.38e-3.
+  // Измеренный относительный дрейф на этой сетке около 1.38e-3.
   CHECK(std::fabs(e1 - e0) / e0 <= 2e-3);
 }
 
@@ -214,8 +214,9 @@ TEST_CASE(
 
     const double dx = 1.0 / static_cast<double>(n - 1);
     const double dt = cfg.rho * dx;
-    // Exact standing wave at t = -dt; the default u^-1 = u^0 has an O(dt)
-    // startup error and would mask the second-order spatial convergence.
+    // Точная стоячая волна при t = -dt; по умолчанию u^-1 = u^0 даёт ошибку
+    // старта O(dt) и замаскировала бы второй порядок сходимости по
+    // пространству.
     cfg.initial_prev = [initial, omega, dt](double x, double y) {
       return initial(x, y) * std::cos(omega * dt);
     };

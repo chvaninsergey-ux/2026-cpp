@@ -55,8 +55,8 @@ inline std::filesystem::path unique_temp_dir(const std::string& name) {
   return dir;
 }
 
-// Runs fn in a detached thread guarded by a timeout. Returns false on
-// timeout. Exceptions from fn are rethrown in the calling thread.
+// Запускает fn в отдельном отсоединённом потоке с таймаутом. Возвращает false
+// при таймауте. Исключения из fn перебрасываются в вызывающем потоке.
 inline bool run_with_timeout(const std::function<void()>& fn,
                              std::chrono::milliseconds limit) {
   struct state {
