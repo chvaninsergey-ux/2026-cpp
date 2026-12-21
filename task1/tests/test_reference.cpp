@@ -59,7 +59,7 @@ TEST_CASE("reference table: input bytes -> canonical compact bytes") {
     INFO("reference dump case: " << c.name);
     const jilog::node n = testhelp::parse(c.input);
     CHECK(testhelp::dump_compact(n) == c.expected);
-    // The reference output must itself reparse to the same tree.
+    // Эталонный вывод сам должен разбираться обратно в то же дерево.
     CHECK(testhelp::parse(c.expected) == n);
   }
 }

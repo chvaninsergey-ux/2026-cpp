@@ -4,7 +4,7 @@
 #include <string>
 
 namespace {
-// Control document 1, variant 8 (A=2, B=0, C=2, D=1).
+// Контрольный документ 1, вариант 8 (A=2, B=0, C=2, D=1).
 const char* const kd1 =
     "{\n"
     "  \"sensor\" : \"t-04\" ,\n"
@@ -36,7 +36,8 @@ TEST_CASE("control_doc_1: exact pretty output for variant 8") {
 
   CHECK(testhelp::dump_pretty(n) == expected);
 
-  // Last duplicate wins (B=0) and keeps the key's insertion position.
+  // Побеждает последний дубликат (B=0), ключ остаётся на позиции первого
+  // вставления.
   REQUIRE(n.is_table());
   CHECK(n.size() == 4);
   CHECK(n.key_at(0) == "sensor");
@@ -44,7 +45,7 @@ TEST_CASE("control_doc_1: exact pretty output for variant 8") {
   CHECK(n.key_at(2) == "meta");
   CHECK(n.key_at(3) == "ok");
   CHECK(n["meta"].size() == 1);
-  // Decoded value is degree sign + K: UTF-8 C2 B0 4B.
+  // Разобранное значение — знак градуса + K: UTF-8 C2 B0 4B.
   CHECK(n["meta"]["unit"].as_text() == std::string("\xC2\xB0K"));
 }
 

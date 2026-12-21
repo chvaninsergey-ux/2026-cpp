@@ -98,12 +98,15 @@ TEST_CASE("reader: unicode escapes and surrogate pairs") {
   CHECK(testhelp::parse(R"("\uD83D\uDE00")").as_text() ==
         std::string("\xF0\x9F\x98\x80"));
 
-  expect_err(R"("\uDE00\uD83D")", 1, 2, "недопустим"); // reversed pair
-  expect_err(R"("\uD83D")", 1, 2, "недопустим");       // lone high surrogate
-  expect_err(R"("\uDC00")", 1, 2, "недопустим");       // lone low surrogate
-  expect_err(R"("\uD83D\u0041")", 1, 2, "недопустим"); // high + non-low
-  expect_err(R"("\u12")", 1, 2, "недопустим");         // truncated hex
-  expect_err(R"("\x41")", 1, 2, "недопустим");         // unknown escape
+  expect_err(R"("\uDE00\uD83D")", 1, 2,
+             "недопустим");                      // обратный порядок суррогатов
+  expect_err(R"("\uD83D")", 1, 2, "недопустим"); // одиночный старший суррогат
+  expect_err(R"("\uDC00")", 1, 2, "недопустим"); // одиночный младший суррогат
+  expect_err(R"("\uD83D\u0041")", 1, 2, "недопустим"); // старший + не младший
+  expect_err(R"("\u12")", 1, 2,
+             "недопустим"); // обрезанная hex-последовательность
+  expect_err(R"("\x41")", 1, 2,
+             "недопустим"); // неизвестная escape-последовательность
 }
 
 TEST_CASE("reader: NUL escape and LF escape survive round-trip") {
@@ -120,10 +123,10 @@ TEST_CASE("reader: NUL escape and LF escape survive round-trip") {
 TEST_CASE("reader: max depth default E=96") {
   CHECK(testhelp::parse(nested_lists(95)).is_list());
   CHECK(testhelp::parse(nested_lists(96)).is_list());
-  // 97th '[' exceeds the default limit; its column is 97.
+  // 97-я '[' превышает лимит по умолчанию; её столбец — 97.
   expect_err(nested_lists(97), 1, 97, "глубина");
 
-  // Custom limit applies to lists.
+  // Заданный лимит применяется к спискам.
   CHECK(testhelp::parse("[[[]]]", 3).is_list());
   expect_err("[[[]]]", 1, 3, "глубина", 2);
 }
@@ -142,7 +145,7 @@ TEST_CASE("reader: syntax errors with coordinates (positives/negatives)") {
   expect_err("[1,,]", 1, 4, "ожидалось");
   expect_err("{,}", 1, 2, "ожидался");
 
-  // C = 2 allows trailing commas in both containers.
+  // C = 2 разрешает висячие запятые в обоих контейнерах.
   CHECK(testhelp::parse("[1,]").size() == 1);
   CHECK(testhelp::parse("{\"a\":1,}").size() == 1);
   CHECK(testhelp::parse("[1,2,]").size() == 2);
@@ -183,21 +186,21 @@ TEST_CASE("reader: numeric range and underflow") {
 }
 
 TEST_CASE("reader: UTF-8 validation inside and outside strings") {
-  // Valid multibyte character inside a string.
+  // Корректный многобайтовый символ внутри строки.
   const std::string valid = "\"\xC3\xA9\"";
   CHECK(testhelp::parse(valid).as_text() == std::string("\xC3\xA9"));
 
-  // Truncated UTF-8 outside a string.
+  // Обрезанный UTF-8 вне строки.
   std::string outside(1, static_cast<char>(0xC3));
   expect_err(outside, 1, 1, "UTF-8");
 
-  // Bad continuation outside a string.
+  // Неверный байт продолжения вне строки.
   std::string bad_cont;
   bad_cont.push_back(static_cast<char>(0xC3));
   bad_cont.push_back(static_cast<char>(0x28));
   expect_err(bad_cont, 1, 1, "UTF-8");
 
-  // Overlong and encoded surrogate forms are invalid UTF-8.
+  // Переусложнённые и закодированные суррогаты — недопустимый UTF-8.
   std::string overlong;
   overlong.push_back(static_cast<char>(0xC0));
   overlong.push_back(static_cast<char>(0xAF));
@@ -209,7 +212,8 @@ TEST_CASE("reader: UTF-8 validation inside and outside strings") {
   encoded_surrogate.push_back(static_cast<char>(0x80));
   expect_err(encoded_surrogate, 1, 1, "UTF-8");
 
-  // Truncated UTF-8 inside a string: quote(1), 'a'(2), bad byte at column 3.
+  // Обрезанный UTF-8 внутри строки: кавычка(1), 'a'(2), плохой байт в
+  // столбце 3.
   std::string inside;
   inside.push_back('"');
   inside.push_back('a');
@@ -223,7 +227,7 @@ TEST_CASE("reader: table key defects") {
   expect_err("{a:1}", 1, 2, "недопустим");
   expect_err("{\"a\":}", 1, 6, "ожидалось");
   expect_err("{\"a\":1 \"b\":2}", 1, 8, "ожидался");
-  // Nested bare key is still rejected with C=2.
+  // Вложенный bare key по-прежнему запрещён при C = 2.
   expect_err("{\"a\":{b:1}}", 1, 7, "недопустим");
 }
 
@@ -246,7 +250,7 @@ TEST_CASE("reader: duplicate keys B=0 last occurrence wins") {
   const auto n = testhelp::parse(R"({"a":1,"a":2,"b":3})");
   CHECK(testhelp::dump_compact(n) == R"({"a":2,"b":3})");
 
-  // Duplicate keeps the original key position.
+  // Дубликат сохраняет исходную позицию ключа.
   const auto order = testhelp::parse(R"({"a":1,"b":2,"a":3})");
   CHECK(testhelp::dump_compact(order) == R"({"a":3,"b":2})");
 
@@ -287,11 +291,12 @@ TEST_CASE("misinterpretation 2: -0 is integer zero for A=2") {
 }
 
 TEST_CASE("misinterpretation 3: columns count code points, not bytes") {
-  // "é" is two UTF-8 bytes but one code position. Garbage '1' is at column 5.
+  // "é" — два байта UTF-8, но одна кодовая позиция. Лишний '1' находится в
+  // столбце 5.
   const std::string input = "\"\xC3\xA9\" 1";
   expect_err(input, 1, 5, "ожидался");
 
-  // Raw control char after multibyte char: quote(1), é(2), ctrl(3).
+  // Сырой управляющий символ после многобайтового: кавычка(1), é(2), ctrl(3).
   std::string ctrl = "\"\xC3\xA9";
   ctrl.push_back('\x01');
   ctrl.push_back('"');
@@ -324,10 +329,10 @@ TEST_CASE("misinterpretation 8: overflow is an error, not 0/inf") {
 }
 
 TEST_CASE("misinterpretation 9: comments are not allowed with C=2") {
-  // Trailing comma is allowed (C=2).
+  // Висячая запятая разрешена (C = 2).
   CHECK(testhelp::parse("[1,2,]").size() == 2);
   CHECK(testhelp::parse("{\"a\":1,}").size() == 1);
-  // Comments are not allowed; '/' is the offending symbol.
+  // Комментарии запрещены; недопустимый символ — '/'.
   expect_err("[1,//x\n2]", 1, 4, "недопустим");
   expect_err("{\"a\":1,//x\n}", 1, 8, "недопустим");
 }

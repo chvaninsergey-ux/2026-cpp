@@ -52,11 +52,11 @@ TEST_CASE("writer: D=1 escapes every code point >= U+007F") {
   value += '~';
   value.push_back('\x7F');
   value += '/';
-  value += "\xC2\xB0";         // U+00B0 degree sign
-  value += "\xC3\xA9";         // U+00E9 e-acute
-  value += "\xE2\x82\xAC";     // U+20AC euro sign
-  value += "\xF0\x9F\x98\x80"; // U+1F600 grinning face
-  value += "\xF4\x8F\xBF\xBF"; // U+10FFFF maximal code point
+  value += "\xC2\xB0";         // U+00B0 — знак градуса
+  value += "\xC3\xA9";         // U+00E9 — буква é
+  value += "\xE2\x82\xAC";     // U+20AC — знак евро
+  value += "\xF0\x9F\x98\x80"; // U+1F600 — улыбающийся смайлик
+  value += "\xF4\x8F\xBF\xBF"; // U+10FFFF — максимальная кодовая точка
 
   const node n(value);
   const std::string dumped = testhelp::dump_compact(n);

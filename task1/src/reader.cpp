@@ -16,8 +16,8 @@ namespace jilog {
 namespace {
 
 // ---------------------------------------------------------------------------
-// UTF-8 cursor with 1-based line/column in code positions (spec 4.2).
-// CR does not shift the column; LF starts a new line.
+// UTF-8 курсор со строкой/столбцом с 1 в кодовых позициях (§4.2 спеки).
+// CR не сдвигает столбец; LF начинает новую строку.
 // ---------------------------------------------------------------------------
 class cursor {
 public:
@@ -100,7 +100,7 @@ public:
     const decoded d = peek();
     byte_ += d.length;
     if (d.cp == '\r') {
-      // CR does not advance the column.
+      // CR не сдвигает столбец.
     } else if (d.cp == '\n') {
       ++line_;
       column_ = 1;
@@ -118,7 +118,7 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// Lexer
+// Лексер
 // ---------------------------------------------------------------------------
 enum class token_kind {
   eof,
@@ -274,7 +274,7 @@ private:
 
   void lex_escape(std::string& out) {
     const position esc_pos = cur_.pos();
-    cur_.next(); // backslash
+    cur_.next(); // обратный слэш
     if (cur_.eof()) {
       throw syntax_error(cur_.pos(),
                          "недопустим обрыв escape-последовательности");
@@ -314,15 +314,15 @@ private:
       cur_.next();
       return;
     case U'u': {
-      cur_.next(); // 'u'
+      cur_.next(); // символ 'u'
       const char32_t v = read_hex4(esc_pos);
       if (v >= 0xD800 && v <= 0xDBFF) {
         if (!cur_.remaining().starts_with("\\u")) {
           throw syntax_error(esc_pos, "недопустим одиночный суррогат");
         }
         const position second_pos = cur_.pos();
-        cur_.next(); // backslash
-        cur_.next(); // 'u'
+        cur_.next(); // обратный слэш
+        cur_.next(); // символ 'u'
         const char32_t low = read_hex4(second_pos);
         if (low < 0xDC00 || low > 0xDFFF) {
           throw syntax_error(esc_pos, "недопустима суррогатная пара");
@@ -344,7 +344,7 @@ private:
   }
 
   token lex_string(position start) {
-    cur_.next(); // opening quote
+    cur_.next(); // открывающая кавычка
     std::string out;
     while (true) {
       if (cur_.eof()) {
@@ -423,7 +423,7 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// Parser
+// Парсер
 // ---------------------------------------------------------------------------
 node parse_number(const token& t) {
   const bool integer_literal = t.text.find('.') == std::string::npos &&
@@ -437,7 +437,7 @@ node parse_number(const token& t) {
     if (res.ec == std::errc{} && res.ptr == end) {
       return node(value);
     }
-    // Integer overflow: fall through and treat the literal as a real (A=2).
+    // Переполнение int64: трактуем литерал как вещественное (A = 2).
   }
 
   std::string copy = t.text;
@@ -520,7 +520,7 @@ private:
       if (sep.kind == token_kind::comma) {
         token next_item = lex_.next();
         if (next_item.kind == token_kind::rbracket) {
-          break; // trailing comma, C = 2
+          break; // висячая запятая, C = 2
         }
         t = std::move(next_item);
         continue;
@@ -565,7 +565,7 @@ private:
       if (sep.kind == token_kind::comma) {
         token next_key = lex_.next();
         if (next_key.kind == token_kind::rbrace) {
-          break; // trailing comma, C = 2
+          break; // висячая запятая, C = 2
         }
         t = std::move(next_key);
         continue;

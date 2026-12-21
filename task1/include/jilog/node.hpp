@@ -15,9 +15,9 @@ namespace detail {
 class table;
 }
 
-// A node of a ЖИ-1 document. Owns its children recursively (RAII, no raw
-// arrays). Lists and tables live behind unique_ptr so the recursive type can
-// be defined cleanly; scalar values are stored inline.
+// Узел документа ЖИ-1. Рекурсивно владеет детьми (RAII, без сырых
+// массивов). Списки и таблицы хранятся за unique_ptr, чтобы рекурсивный тип
+// определялся корректно; скалярные значения хранятся внутри.
 class node {
 public:
   enum class kind { blank, flag, number, text, list, table };
@@ -47,32 +47,37 @@ public:
   bool is_list() const noexcept;
   bool is_table() const noexcept;
 
-  // Typed access. Wrong kind throws type_error.
+  // Типизированный доступ. Неверный тип узла — type_error.
   bool as_flag() const;
   std::int64_t as_integer() const;
   double as_double() const;
   const std::string& as_text() const;
 
-  // List indexing: wrong kind -> type_error, out of range -> std::out_of_range.
+  // Индексация списка: неверный тип -> type_error, выход за границы ->
+  // std::out_of_range.
   const node& operator[](std::size_t index) const;
   node& operator[](std::size_t index);
-  // Table lookup: wrong kind -> type_error, missing key -> std::out_of_range.
+  // Поиск в таблице: неверный тип -> type_error, нет ключа ->
+  // std::out_of_range.
   const node& operator[](const std::string& key) const;
   node& operator[](const std::string& key);
 
-  // Safe table lookup, nullptr if absent. Non-table is a programmer error.
+  // Безопасный поиск в таблице, nullptr если ключа нет. Не таблица — ошибка
+  // программиста.
   const node* find(std::string_view key) const;
   bool contains(std::string_view key) const;
 
-  // Number of elements/keys for list/table; other kinds throw type_error.
+  // Число элементов/ключей для списка/таблицы; для остальных типов —
+  // type_error.
   std::size_t size() const;
-  // Key by insertion position (order is preserved, spec C6).
+  // Ключ по позиции вставки (порядок сохраняется, C6 спеки).
   const std::string& key_at(std::size_t index) const;
 
-  // Mutation: wrong kind throws type_error.
-  node& append(node value);               // list
-  node& set(std::string key, node value); // table, last occurrence wins (B=0)
-  void clear();                           // turn into blank
+  // Изменение: неверный тип узла — type_error.
+  node& append(node value); // список
+  node& set(std::string key,
+            node value); // таблица, побеждает последнее вхождение (B=0)
+  void clear();          // сделать узлом blank
 
   friend bool operator==(const node& lhs, const node& rhs);
   friend bool operator!=(const node& lhs, const node& rhs);

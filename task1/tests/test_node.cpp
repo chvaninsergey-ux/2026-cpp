@@ -55,7 +55,7 @@ TEST_CASE("node: move leaves source blank and valid") {
   CHECK(source.get_kind() == node::kind::blank);
   CHECK(source.is_blank());
 
-  // A moved-from node is a valid blank node.
+  // Узел после перемещения — валидный blank.
   source = node(static_cast<std::int64_t>(5));
   CHECK(source.is_integer());
   CHECK(source.as_integer() == 5);
@@ -65,7 +65,7 @@ TEST_CASE("node: move leaves source blank and valid") {
   CHECK(target.is_table());
   CHECK(moved.is_blank());
 
-  // Self move-assignment must not damage the node.
+  // Присваивание перемещением самому себе не должно портить узел.
   node& alias = target;
   target = std::move(alias);
   CHECK(target.is_table());
@@ -123,7 +123,7 @@ TEST_CASE("node: deep equality and table order") {
   t2.set("b", node(static_cast<std::int64_t>(2)));
   t2.set("a", node(static_cast<std::int64_t>(1)));
   CHECK(t1 == t1);
-  CHECK(t1 != t2); // insertion order is significant
+  CHECK(t1 != t2); // порядок вставки важен
 
   node t3 = node::make_table();
   t3.set("a", node(static_cast<std::int64_t>(1)));
@@ -148,7 +148,7 @@ TEST_CASE("node: table lookup on 100000 keys (C5)") {
   CHECK(table.find("k99999")->as_integer() == 99999);
   CHECK(table.find("missing") == nullptr);
 
-  // Last-wins update does not duplicate the key or change its position.
+  // Обновление по B=0 не дублирует ключ и не меняет его позицию.
   table.set("k50000", node(static_cast<std::int64_t>(-1)));
   CHECK(table.size() == count);
   CHECK(table["k50000"].as_integer() == -1);

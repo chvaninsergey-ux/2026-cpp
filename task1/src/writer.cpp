@@ -55,7 +55,7 @@ void append_escaped_codepoint(std::string& out, char32_t cp) {
     out.push_back(static_cast<char>(cp));
     return;
   }
-  // D = 1: every code point >= U+007F is escaped.
+  // D = 1: каждая кодовая точка >= U+007F экранируется.
   if (cp <= 0xFFFF) {
     append_hex4(out, static_cast<unsigned>(cp));
   } else {
@@ -65,8 +65,8 @@ void append_escaped_codepoint(std::string& out, char32_t cp) {
   }
 }
 
-// Decodes one UTF-8 code point from s at index i. Invalid bytes are replaced
-// by U+FFFD so the writer never reads out of bounds.
+// Декодирует одну кодовую точку UTF-8 из s начиная с индекса i. Некорректные
+// байты заменяются на U+FFFD, чтобы writer не читал за границы.
 char32_t decode_utf8(std::string_view s, std::size_t& i) {
   const auto* bytes = reinterpret_cast<const unsigned char*>(s.data());
   const unsigned char b0 = bytes[i];
@@ -157,7 +157,7 @@ std::string format_real(double x) {
     mantissa += ".0";
   }
   if (exponent == 0) {
-    // e+0 is not written in canonical form.
+    // В канонической форме экспонента e+0 не пишется.
     return mantissa;
   }
   std::string out = std::move(mantissa);

@@ -6,7 +6,8 @@
 
 namespace jilog {
 
-// 1-based source coordinate. Columns are counted in code points (see spec 4.2).
+// Координата в исходнике, нумерация с 1. Столбцы считаются в кодовых позициях
+// (см. §4.2).
 struct position {
   std::size_t line = 1;
   std::size_t column = 1;
@@ -29,13 +30,13 @@ private:
   bool has_position_ = false;
 };
 
-// Defect of ЖИ-1 text. The message always follows the spec 4.8 template.
+// Дефект текста ЖИ-1. Текст сообщения всегда следует шаблону §4.8.
 class syntax_error : public error {
 public:
   syntax_error(position pos, const std::string& reason);
 };
 
-// Wrong typed access to a node (as_flag() on a number, etc.).
+// Неверный типизированный доступ к узлу (as_flag() у числа и т.п.).
 class type_error : public error {
 public:
   explicit type_error(const std::string& reason);

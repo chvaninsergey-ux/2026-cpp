@@ -9,9 +9,10 @@
 
 namespace jilog {
 
-// Parses ЖИ-1. Personalized parameters fixed by variant 8:
-// A = 2 (two numeric types, exponential output), B = 0 (last duplicate wins),
-// C = 2 (trailing comma allowed), E default max_depth = 96.
+// Разбор ЖИ-1. Персонализированные параметры варианта 8:
+// A = 2 (два числовых типа, экспоненциальная запись), B = 0 (побеждает
+// последний дубликат), C = 2 (висячая запятая разрешена), E: max_depth по
+// умолчанию = 96.
 class reader {
 public:
   struct options {

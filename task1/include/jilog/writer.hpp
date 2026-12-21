@@ -8,8 +8,8 @@
 
 namespace jilog {
 
-// Writes a node in canonical ЖИ-1 form. Variant 8: D = 1 (non-ASCII is
-// escaped with \uXXXX), A = 2 (real numbers use exponential form).
+// Запись узла в канонической форме ЖИ-1. Вариант 8: D = 1 (не-ASCII
+// экранируется как \uXXXX), A = 2 (вещественные — в экспоненциальной форме).
 class writer {
 public:
   struct options {
@@ -26,7 +26,7 @@ private:
   options opts_;
 };
 
-// Compact canonical form on a stream.
+// Компактная каноническая форма в поток.
 std::ostream& operator<<(std::ostream& os, const node& n);
 
 } // namespace jilog

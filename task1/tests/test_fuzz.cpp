@@ -12,21 +12,21 @@ namespace {
 std::string mutate(std::string s, std::mt19937& rng) {
   const int op = static_cast<int>(rng() % 4);
   switch (op) {
-  case 0: { // erase one byte
+  case 0: { // удалить один байт
     if (!s.empty()) {
       const std::size_t pos = rng() % s.size();
       s.erase(pos, 1);
     }
     break;
   }
-  case 1: { // insert a random byte
+  case 1: { // вставить случайный байт
     const std::size_t pos = s.empty() ? 0 : rng() % (s.size() + 1);
     const unsigned char byte = static_cast<unsigned char>(rng() % 256);
     s.insert(s.begin() + static_cast<std::ptrdiff_t>(pos),
              static_cast<char>(byte));
     break;
   }
-  case 2: { // duplicate a fragment
+  case 2: { // продублировать фрагмент
     if (!s.empty()) {
       const std::size_t start = rng() % s.size();
       const std::size_t length = 1 + rng() % (s.size() - start);
@@ -36,7 +36,7 @@ std::string mutate(std::string s, std::mt19937& rng) {
     }
     break;
   }
-  case 3: { // truncate
+  case 3: { // обрезать
     if (!s.empty()) {
       const std::size_t new_size = rng() % s.size();
       s.resize(new_size);

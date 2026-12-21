@@ -24,7 +24,7 @@ struct string_equal {
   }
 };
 
-// Insertion-ordered table with average O(1) lookup by key.
+// Таблица с сохранением порядка вставки и поиском по ключу в среднем за O(1).
 class table {
 public:
   void set_last(std::string key, node value) {
