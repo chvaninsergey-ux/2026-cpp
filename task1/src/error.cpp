@@ -1,6 +1,7 @@
 #include "jilog/error.hpp"
 
 #include <string>
+#include <utility>
 
 namespace jilog {
 
