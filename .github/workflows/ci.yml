@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main, task1, task2, task3]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.task }} / ${{ matrix.config }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [task1, task2, task3]
+        config: [release, asan]
+        include:
+          - config: release
+            build_type: Release
+            sanitizers: "OFF"
+          - config: asan
+            build_type: Debug
+            sanitizers: "ON"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check task directory
+        id: check
+        run: |
+          if [ -d "${{ matrix.task }}" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure
+        if: steps.check.outputs.exists == 'true'
+        run: >
+          cmake -S ${{ matrix.task }} -B ${{ matrix.task }}/build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DENABLE_SANITIZERS=${{ matrix.sanitizers }}
+
+      - name: Build
+        if: steps.check.outputs.exists == 'true'
+        run: cmake --build ${{ matrix.task }}/build -j 4
+
+      - name: Test
+        if: steps.check.outputs.exists == 'true'
+        run: ctest --test-dir ${{ matrix.task }}/build --output-on-failure
