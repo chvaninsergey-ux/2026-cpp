@@ -1,0 +1,10 @@
+build/
+build-*/
+*.o
+*.a
+*.tmp
+CMakeCache.txt
+CMakeFiles/
+Testing/
+.cache/
+compile_commands.json

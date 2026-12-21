@@ -427,3 +427,17 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# --- C++ / CMake (домашние задания) ---
+build/
+build-*/
+cmake-build-*/
+/Testing/
+.cache/
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+*.o
+*.a
+*.tmp
+unit_tests

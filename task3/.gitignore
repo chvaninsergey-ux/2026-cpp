@@ -1,0 +1,9 @@
+/build/
+/build-*/
+/cmake-build-*/
+/Testing/
+*.o
+*.a
+unit_tests
+compile_commands.json
+.cache/
